@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>조선혁명선언 - 인터랙티브 사료 웹북</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;900&family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #14110f;
+      --bg-inner: #27201a;
+      --cover-leather: #4a1719;
+      --cover-leather-dark: #2d0d0e;
+      --gold: #d6a84f;
+      --gold-dim: #9e7830;
+      --paper: #faf5e8;
+      --paper-edge: #e9dec7;
+      --spine-shadow: rgba(25, 17, 10, 0.24);
+      --ink: #1d1712;
+      --ink-sub: #5c4f42;
+      --accent: #8f1d22;
+      --accent-soft: rgba(143, 29, 34, 0.12);
+      --panel-bg: #1e1915;
+      --panel-card: #29221c;
+      --panel-border: #43382e;
+      --panel-ink: #f4eee3;
+      --panel-muted: #c7b8a3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 15%, var(--bg-inner) 0%, var(--bg-outer) 78%);
+      color: var(--panel-ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 14px 36px;
+    }
+
+    .header-bar {
+      width: 100%;
+      max-width: 1380px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      font-family: "Noto Serif KR", serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--panel-ink);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.84rem;
+      color: var(--panel-muted);
+      margin-top: 3px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: "Pretendard", sans-serif;
+      border: 1px solid #594b3e;
+      background: #2b241d;
+      color: var(--panel-ink);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .spread-badge {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f0cf87;
+      padding: 0 6px;
+    }
+
+    .nav-strip {
+      width: 100%;
+      max-width: 1380px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+
+    .nav-pill {
+      white-space: nowrap;
+      font-size: 0.82rem;
+      padding: 6px 11px;
+      background: #201b16;
+      border-color: #3d3329;
+      color: #ddd0bc;
+    }
+
+    .nav-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .main-grid {
+      width: 100%;
+      max-width: 1380px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.85fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 3D Book Stage */
+    .book-viewport {
+      perspective: 2200px;
+      width: 100%;
+      min-height: 580px;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .book-sheet {
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 0.82, 0.34, 1), opacity 0.3s ease;
+    }
+
+    .book-sheet.flip-forward {
+      transform: rotateY(-14deg) scale(0.985);
+      opacity: 0.72;
+    }
+
+    .book-sheet.flip-backward {
+      transform: rotateY(14deg) scale(0.985);
+      opacity: 0.72;
+    }
+
+    /* Single Cover Layout */
+    .cover-single-wrap {
+      width: 100%;
+      max-width: 560px;
+      min-height: 580px;
+      margin: 0 auto;
+      background: linear-gradient(145deg, var(--cover-leather) 0%, var(--cover-leather-dark) 100%);
+      border: 2px solid var(--gold-dim);
+      border-radius: 6px 18px 18px 6px;
+      box-shadow:
+        -12px 0 0 #23090a,
+        -18px 10px 32px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 8px rgba(214, 168, 79, 0.14);
+      padding: 46px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      color: var(--paper);
+      position: relative;
+    }
+
+    .cover-frame {
+      width: 100%;
+      height: 100%;
+      border: 1px solid rgba(214, 168, 79, 0.55);
+      border-radius: 10px;
+      padding: 36px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cover-kicker {
+      font-size: 0.82rem;
+      letter-spacing: 0.16em;
+      color: #e5be6b;
+      font-weight: 600;
+    }
+
+    .cover-main-title {
+      font-family: "Noto Serif KR", serif;
+      font-size: clamp(2.2rem, 4.5vw, 3.15rem);
+      font-weight: 900;
+      color: #fff8e7;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .cover-divider {
+      width: 110px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 18px auto;
+    }
+
+    .cover-desc {
+      font-family: "Noto Serif KR", serif;
+      font-size: 0.98rem;
+      color: #eadcc0;
+      line-height: 1.75;
+      max-width: 390px;
+    }
+
+    .open-book-btn {
+      background: linear-gradient(135deg, #e0b354 0%, #b58429 100%);
+      color: #1c1308;
+      border: none;
+      font-weight: 700;
+      font-size: 0.96rem;
+      padding: 12px 24px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .open-book-btn:hover {
+      background: linear-gradient(135deg, #f0c76b 0%, #c89535 100%);
+      color: #140d05;
+      transform: translateY(-1px);
+    }
+
+    /* Two-Page Spread Layout */
+    .spread-book {
+      width: 100%;
+      min-height: 580px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--paper-edge);
+      border-radius: 10px;
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.6),
+        0 0 0 2px #5c4c3c;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 760px) {
+      .spread-book {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .spread-book::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 28px;
+      transform: translateX(-50%);
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--spine-shadow) 42%,
+        rgba(0, 0, 0, 0.34) 50%,
+        var(--spine-shadow) 58%,
+        transparent 100%
+      );
+      pointer-events: none;
+    }
+
+    @media (max-width: 760px) {
+      .spread-book::after {
+        display: none;
+      }
+    }
+
+    .page-pane {
+      background: var(--paper);
+      color: var(--ink);
+      padding: 26px 26px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 580px;
+    }
+
+    .page-pane.left-pane {
+      border-right: 1px solid #dfd2b8;
+      background: linear-gradient(to left, #efe5cf 0%, var(--paper) 6%, var(--paper) 100%);
+    }
+
+    .page-pane.right-pane {
+      background: linear-gradient(to right, #efe5cf 0%, var(--paper) 6%, var(--paper) 100%);
+    }
+
+    .pane-header {
+      border-bottom: 1px solid #dfd2b8;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .pane-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .pane-title {
+      font-family: "Noto Serif KR", serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .pane-body {
+      font-family: "Noto Serif KR", serif;
+      font-size: 0.99rem;
+      line-height: 1.98;
+      color: var(--ink);
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 8px;
+      white-space: pre-line;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .pane-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .pane-body::-webkit-scrollbar-thumb {
+      background: #cbbba0;
+      border-radius: 999px;
+    }
+
+    .word-token {
+      border-radius: 3px;
+      padding: 0 1px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .word-token:hover {
+      background: var(--accent-soft);
+    }
+
+    .word-token.active-word {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .pane-footer {
+      border-top: 1px dashed #dfd2b8;
+      padding-top: 10px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--ink-sub);
+    }
+
+    /* Right Inspector Panel */
+    .inspector-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      position: sticky;
+      top: 16px;
+    }
+
+    .inspector-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #e4b759;
+    }
+
+    .target-display {
+      margin-top: 8px;
+      background: #15110e;
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 11px 13px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .action-bar {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-note {
+      font-size: 0.79rem;
+      color: var(--panel-muted);
+    }
+
+    .btn-analyze {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    .cards-stack {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .analysis-card {
+      background: var(--panel-card);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+
+    .analysis-card h3 {
+      font-size: 0.84rem;
+      color: #ecc36a;
+      margin-bottom: 6px;
+    }
+
+    .analysis-card p {
+      font-size: 0.9rem;
+      line-height: 1.68;
+      color: var(--panel-ink);
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <header class="header-bar">
+    <div>
+      <div class="brand-title">조선혁명선언 · 인터랙티브 사료 웹북</div>
+      <div class="brand-sub">표지(단면) → 1장(양쪽) → 2장(양쪽) → 3장(양쪽) → 4장(양쪽) → 5장(양쪽) · 아무 단어·문장 클릭/드래그 분석</div>
+    </div>
+    <div class="controls">
+      <button id="prevBtn" onclick="stepSpread(-1)">◀ 이전</button>
+      <span class="spread-badge" id="spreadBadge">표지 (0 / 5)</span>
+      <button id="nextBtn" onclick="stepSpread(1)">다음 ▶</button>
+    </div>
+  </header>
+
+  <nav class="nav-strip" id="navStrip"></nav>
+
+  <main class="main-grid">
+    <section class="book-viewport" id="bookViewport">
+      <div class="book-sheet" id="bookSheet"></div>
+    </section>
+
+    <aside class="inspector-box">
+      <div class="inspector-label">WORD & SENTENCE ANALYZER</div>
+      <div class="target-display" id="targetDisplay">원문 속 아무 단어나 문장을 클릭하거나 드래그해 보세요.</div>
+
+      <div class="action-bar">
+        <span class="status-note" id="statusNote">드래그 후 손을 떼거나 버튼을 누르면 분석됩니다.</span>
+        <button class="btn-analyze" onclick="analyzeSelectedText()">선택 영역 분석</button>
+      </div>
+
+      <div class="cards-stack">
+        <div class="analysis-card">
+          <h3>① 뜻과 풀이</h3>
+          <p id="meaningCard">단어 또는 문장을 선택하면 해당 표현의 뜻과 원문 맥락 풀이가 나타납니다.</p>
+        </div>
+        <div class="analysis-card">
+          <h3>② 이 말이 나온 이유</h3>
+          <p id="reasonCard">신채호가 「조선혁명선언」(1923)에서 해당 주장을 펼친 역사적 배경과 문제의식을 설명합니다.</p>
+        </div>
+        <div class="analysis-card">
+          <h3>③ 의열단과의 연관성</h3>
+          <p id="uijeoldanCard">의열단 창립(1919) 이후 이념 정립, 투쟁 노선 전개, 1920년대 후반 이후 조직적 항일 무장 투쟁으로의 전환 맥락과 연결해 보여줍니다.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const CHAPTERS = [
+      {
+        id: 1,
+        label: "1장",
+        title: "제1장: 일본의 강도질을 폭로함",
+        summary: "일제의 국권·경제·생존권 박탈과 헌병·경찰 통치, 폭력적 수탈 실상을 고발한 장",
+        text: `강도 일본이 우리의 국호를 없이 하며, 우리의 정권을 빼앗으며, 우리 생존적 필요조건을 다 박탈하였다. 경제의 생명인 산림·천택(川澤)·철도·광산·어장 내지 소공업 원료까지 다 빼앗아 일체의 생산기능을 칼로 베이며 도끼로 끊고, 토지세·가옥세·인구세·가축세·백일세(百一稅)·지방세·주초세(酒草稅)·비료세·종자세·영업세·청결세·소득세―기타 각종 잡세가 날로 증가하여 혈액은 있는대로 다 빨아가고, 어지간한 상업가들은 일본의 제조품을 조선인에게 매개하는 중간인이 되어 차차 자본집중의 원칙하에서 멸망할 뿐이요, 대다수 민중 곧 일반 농민들은 피땀을 흘리어 토지를 갈아, 그 일년내 소득으로 일신(一身)과 처자의 호구 거리도 남기지 못하고, 우리를 잡아 먹으려는 일본 강도에게 갖다 바치어 그 살을 찌워주는 영원한 우마(牛馬)가 될 뿐이오, 끝내 우마의 생활도 못하게 일본 이민의 수입이 해마다 높은 비율로 증가하여 딸각발이 등쌀에 우리 민족은 발 디딜 땅이 없어 산으로 물로, 서간도로 북간도로, 시베리아의 황야로 몰리어 가 배고픈 귀신이 아니면 정처없이 떠돌아다니는 귀신이 될 뿐이며,
+강도 일본이 헌병정치·경찰정치를 힘써 행하여 우리 민족이 한발자국의 행동도 임의로 못하고, 언론·출판·결사·집회의 일체의 자유가 없어 고통의 울분과 원한이 있어도 벙어리의 가슴이나 만질 뿐이오, 행복과 자유의 세계에는 눈뜬 소경이 되고, 자녀가 나면, "일어를 국어라, 일문을 국문이라"하는 노예양성소 - 학교로 보내고, 조선사람으로 혹 조선사를 읽게 된다 하면 "단군을 속여 소전오존의 형제" 라 하며, "삼한시대 한강 이남을 일본 영지"라 한 일본놈들 적은대로 읽게 되며, 신문이나 잡지를 본다 하면 강도정치를 찬미하는 반일본화(半日本化)한 노예적 문자뿐이며, 똑똑한 자제가 난다 하면 환경의 압박에서 염세절망의 타락자가 되거나 그렇지 않으면 〈음모사건〉의 명칭하에 감옥에 구류되어, 주리를 틀고 목에 칼을 씌우고 발에 쇠사슬 채우기, 단근질·채찍질·전기질, 바늘로 손톱 밑과 발톱 밑을 쑤시는, 수족을 달아 매는, 콧구멍에는 물 붓는, 생식기에 심지를 박는 모든 악형, 곧 야만 전제국의 형률사전에도 없는 가진 악형을 다 당하고 죽거나, 요행히 살아 옥문에서 나온대야 종신 불구의 폐질자가 될 뿐이다. 그렇지 않을지라도 발명 창작의 본능은 생활의 곤란에서 단절하며, 진취 활발의 기상은 경우(境遇)의 압박에서 소멸되어 "찍도 짹도" 못하게 각 방면의 속박·채찍질·구박·압제를 받아 환해 삼천리가 일개 대감옥이 되어, 우리 민족은 아주 인류의 자각을 잃을 뿐 아니라, 곧 자동적 본능까지 잃어 노예로부터 기계가 되어 강도 수중의 사용품이 되고 말 뿐이며,
+강도 일본이 우리의 생명을 초개(草芥)로 보아, 을사 이후 13도의 의병나던 각 지방에서 일본군대의 행한 폭행도 이루 다 적을 수 없거니와, 즉 최근 3·1운동 이후 수원·선천 등의 국내 각지부터 북간도·서간도·노령·연해주 각처까지 도처에 거민을 도륙한다, 촌락을 불지른다, 재산을 약탈한다, 부녀를 욕보인다, 목을 끊는다, 산 채로 묻는다, 불에 사른다, 혹 일신을 두 동가리 세 동가리로 내어 죽인다, 아동을 악형한다, 부녀의 생식기를 파괴한다 하여 할 수 있는 데까지 참혹한 수단을 써서 공포와 전율로 우리 민족을 압박하여 인간의 〈산송장〉을 만들려 하는 도다.
+이상의 사실에 의거하여 우리는 일본 강도정치 곧 이족통치가 우리 조선민족 생존의 적임을 선언하는 동시에, 우리는 혁명수단으로 우리 생존의 적인 강도 일본을 살벌함이 곧 우리의 정당한 수단임을 선언하노라.`
+      },
+      {
+        id: 2,
+        label: "2장",
+        title: "제2장: 내정독립·자치·참정권 운동을 배격함",
+        summary: "식민지 내정독립·참정권·자치론과 타협적 문화운동론을 비판한 장",
+        text: `내정독립이나 참정권이나 자치를 운동하는 자가 누구이냐.
+너희들이 〈동양평화〉 〈한국독립보존〉 등을 담보한 맹약이 먹도 마르지 아니하여 삼천리 강토를 집어 먹던 역사를 잊었느냐?
+"조선인민 생명·재산·자유 보호" "조선인민 행복증진" 등을 거듭 밝힌 선언이 땅에 떨어지지 아니하여 2천만의 생명이 지옥에 빠지던 실제를 못 보느냐? 3.1운동 이후에 강도 일본이 또 우리의 독립운동을 완화시키려고 송병준·민원식 등 한 두 매국노를 시키어 이따위 광론을 외침이니, 이에 부화뇌동하는 자가 맹인이 아니면 어찌 간사한 무리가 아니냐?
+설혹 강도 일본이 과연 관대한 도량이 있어 개연히 이러한 요구를 허락한다 하자. 소위 내정독립을 찾고 각종 이권을 찾지 못하면 조선민족은 일반의 배고픈 귀신이 될 뿐이 아니냐? 참정권을 획득한다 하자. 자국의 무산계급 혈액까지 착취하는 자본주의 강도국의 식민지 인민이 되어 몇 개 노예 대의사(代議士)의 선출로 어찌 아사의 화를 면하겠는가? 자치를 얻는다 하자. 그 어떤 종류의 자치임을 묻지 않고 일본이 그 강도적 침략주의의 간판인 〈제국〉이란 명칭이 존재한 이상에는, 그 지배하에 있는 조선인민이 어찌 구구한 자치의 헛된 이름으로써 민족적 생존을 유지하겠는가 ?
+설혹 강도 일본이 불보살(佛菩薩)이 되어 하루 아침에 총독부를 철폐하고 각종 이권을 다 우리에게 환부하며, 내정 외교를 다 우리의 자유에 맡기고, 일본의 군대와 경찰을 일시에 철환하며, 일본의 이주민을 일시에 소환하고 다만 헛된 이름의 종주권만 가진다 할지라도 우리가 만일 과거의 기억이 전멸하지 아니하였다 하면, 일본을 종주국으로 봉대한다 함이 〈치욕〉이란 명사를 아는 인류로는 못할지니라.
+일본 강도 정치하에서 문화운동을 부르는 자가 누구이냐?
+문화는 산업과 문물의 발달한 총적(總積)을 가리키는 명사니, 경제약탈의 제도하에서 생존권이 박탈된 민족은 그 종족의 보존도 의문이거든, 하물며 문화발전의 가능이 있으랴? 쇄망한 인도족·유태족도 문화가 있다 하지만, 하나는 금전의 힘으로 그 조상의 종교적 유업을 계속함이며, 하나는 그 토지의 넓음과 인구의 많음으로 상고(上古)에 자유롭게 발달한 문명의 남은 혜택을 지킴이니, 어디 모기와 등에 같이, 승냥이와 이리같이 사람의 피를 빨다가 골수까지 깨무는 강도 일본의 입에 물린 조선 같은 데서 문화를 발전 혹 지켰던 전례가 있더냐? 검열·압수, 모든 압박 중에 몇몇 신문·잡지를 가지고 〈문화운동〉의 목탁으로 스스로 떠들어 대며, 강도의 비위에 거스르지 아니할 만한 언론이나 주창하여 이것을 문화 발전의 과정으로 본다 하면, 그 문화 발전이 도리어 조선의 불행인가 하노라.
+이상의 이유에 의거하여 우리는 우리의 생존의 적인 강도 일본과 타협하려는 자나 강도 정치하에서 기생하려는 주의를 가진 자나 다 우리의 적임을 선언하노라.`
+      },
+      {
+        id: 3,
+        label: "3장",
+        title: "제3장: 외교론·준비론을 배격함",
+        summary: "외교 의존 노선과 기약 없는 실력·전쟁 준비론을 비판하고 직접 혁명을 촉구한 장",
+        text: `강도 일본의 구축(驅逐)을 주장하는 가운데 또 다음과 같은 논자들이 있으니,
+제1은 외교론이니, 이조 5백년 문약정치(文弱政治)가 외교로써 호국의 좋은 계책으로 삼아 더욱 그 말세에 대단히 심하여 갑신(甲申)이래 유신당(維新黨)·수구당(守舊黨)의 성쇠가 거의 외원의 도움의 유무에서 판결되며, 위정자의 정책은 오직 갑국을 끌어당겨 을국을 제압함에 불과하였고, 그 믿고 의지하는 습성이 일반 정치사회에 전염되어 즉 갑오·갑신 양 전역에 일본이 수십만 명의 생명과 수억만의 재산을 희생하여 청·노 양국을 물리고, 조선에 대하여 강도적 침략주의를 관철하려 하는데 우리 조선의 "조국을 사랑한다. 민족을 건지려 한다"하는 이들은 일검일탄으로 어리석고 용렬하며 탐욕스런 관리나 국적에게 던지지 목하고, 탄원서나 열국공관(列國公館)에 던지며, 청원서 나 일본정부에 보내어 국세(國勢)의 외롭고 약함을 애소(哀訴)하여 국가 존망·민족사활의 대문제를 외국인 심지어 적국인의 처분으로 결정하기만 기다리었도다. 그래서 〈을사조약〉 〈경술합병〉 - 곧 〈조선〉이란 이름이 생긴 뒤 몇 천년만에 처음 당하던 치욕에 대한 조선민족의 분노적 표시가 겨우 하얼빈의 총, 종로의 칼, 산림유생의 의병이 되고 말았도다.
+아! 과거 수 십년 역사야말로 용기 있는 자로 보면 침을 뱉고 욕할 역사가 될 뿐이며, 어진 자로 보면 상심할 역사가 될 뿐이다. 그러고도 국망 이후 해외로 나가는 모모 지사들의 사상이, 무엇보다도 먼저 외교가 그 제1장 제1조가 되며, 국내 인민의 독립운동을 선동하는 방법도 "미래의 일미전쟁(日美戰爭)·일로전쟁 등 기회"가 거의 천편일률의 문장이었고, 최근 3·1운동의 일반 인사의 〈평화회의〉 〈국제연맹〉에 대한 과신의 선전이 도리어 2천만 민중의 용기있게 힘써 앞으로 나아가는 의기를 없애는 매개가 될 뿐이었도다.
+제2는 준비론이니, 을사조약의 당시에 열국공관에 빗발돋듯 하던 종이쪽지로 넘어가는 국권을 붙잡지 못하며, 정미년의 헤이그밀사도 독립회복의 복음을 안고 오지 못하메, 이에 차차 외교에 대하여 의문이 되고 전쟁이 아니면 안되겠다는 판단이 생기었다. 그러나 군인도 없고 무기도 없이 무엇으로써 전쟁하겠느냐? 산림유생들은 춘추대의에 성패를 생각지 않고 의병을 모집하여 아관대의로 지휘의 대장이 되며, 사냥 포수의 총든 무리를 몰아가지고 조일전쟁(朝日戰爭)의 전투선에 나섰지만 신문 쪽이나 본 이들 - 곧 시세를 짐작한다는 이들은 그리할 용기가 아니 난다. 이에 "금일 금시로 곧 일본과 전쟁한다는 것은 망발이다. 총도 장만하고, 돈도 장만하고, 대포도 장만하고, 장관이나 사졸감까지라도 다 장만한 뒤에야 일본과 전쟁한다"함이니, 이것이 이른바 준비론 곧 독립전쟁을 준비하자 함이다. 외세의 침입이 더할수록 우리의 부족한 것이 자꾸 감각되어, 그 준비론의 범위가 전쟁 이외까지 확장되어 교육도 진흥해야 겠다, 상공업도 발전해야 겠다, 기타 무엇 무엇 일체가 모두 준비론의 부분이 되었다. 경술 이후 각 지사들이 혹 서·북간도의 삼림을 더듬으며, 혹 시베리아의 찬 바람에 배부르며, 혹 남·북경으로 돌아다니며, 혹 미주나 하와이로 돌아가며, 혹 경향(京鄕)에 출몰하여 십여 년 내외 각지에서 목이 터질 만치 준비! 준비!를 불렀지만, 그 소득이 몇 개 불완전한 학교와 실력이 없는 단체뿐이었었다. 그러나 그들의 성의의 부족이 아니라 실은 그 주장의 착오이다. 강도 일본이 정치·경제 양 방면으로 구박을 주어 경제가 날로 곤란하고 생산기관이 전부 박탈되어 입고 먹을 방책도 단절되는 때에, 무엇으로 어떻게 실업을 발전하며, 교육을 확장하며, 더구나 어디서 얼마나 군인을 양성하며, 양성한들 일본전투력의 백분의 일의 비교라도 되게 할 수 있느냐? 실로 한바탕의 잠꼬대가 될 뿐이로다.
+이상의 이유에 의거하여 우리는 〈외교〉 〈준비〉 등의 미몽을 버리고 민중 직접혁명의 수단을 취함을 선언하노라.`
+      },
+      {
+        id: 4,
+        label: "4장",
+        title: "제4장: 혁명의 길은 민중 직접 행동에 있음",
+        summary: "특수세력 교체가 아닌 민중 직접 혁명과 각오, 폭력적 직접 행동의 필요성을 논한 장",
+        text: `조선민족의 생존을 유지하자면, 강도 일본을 쫓아 내어야 할 것이며, 강도 일본을 쫓아 내려면 오직 혁명으로써 할 뿐이니, 혁명이 아니고는 강도 일본을 쫓아낼 방법이 없는 바이다.
+그러나 우리가 혁명에 종사하려면 어느 방면부터 착수하겠는가?
+구시대의 혁명으로 말하면, 인민은 국가의 노예가 되고 그 위에 인민을 지배하는 상전 곧 특수세력이 있어 그 소위 혁명이란 것은 특수 세력의 명칭을 변경함에 불과하였다. 다시 말하면 곧 〈을〉의 특수세력으로 〈갑〉의 특수세력을 변경함에 불과하였다. 그러므로 인민은 혁명에 대하여 다만 갑·을 양세력 곧 신·구 양 상전의 누가 더 어질며, 누가 더 포악하며, 누가 더 선하며, 누가 더 악한가를 보아 그 향배를 정할 뿐이요, 직접의 관계가 없었다. 그리하여 "임금의 목을 베어 백성을 위로한다"가 혁명의 유일한 취지가 되고 "한 도시락의 밥과 한 종지의 장으로써 임금의 군대를 맞아 들인다"가 혁명사의 유일미담이 되었거니와, 금일 혁명으로 말하면 민중이 곧 민중 자기를 위하여 하는 혁명인 고로 〈민중혁명〉이라 〈직접 혁명〉이라 칭함이며, 민중 직접의 혁명인 고로 그 비등·팽창의 열도가 숫자상 강약 비교의 관념을 타파하며, 그 결과의 성패가 매양 전쟁학상의 정해진 판단에서 이탈하여 돈 없고 군대 없는 민중으로 백만의 군대와 억만의 부력(富力)을 가진 제왕도 타도하며 외국의 도적들도 쫓아내니, 그러므로 우리 혁명의 제일보는 민중각오의 요구니라.
+민중이 어떻게 각오하는가?
+민중은 신인이나 성인이나 어떤 영웅 호걸이 있어 〈민중을 각오〉하도록 지도하는 데서 각오하는 것도 아니요, "민중아, 각오하자" "민중이여, 각오하여라" 그런 열렬한 부르짖음의 소리에서 각오하는 것도 아니다.
+오직 민중이 민중을 위하여 일체 불평·부자연· 불합리한 민중향상의 장애부터 먼저 타파함이 곧 〈민중을 각오케〉하는 유일한 방법이니, 다시 말하자면 곧 먼저 깨달은 민중이 민중의 전체를 위하여 혁명적 선구가 됨이 민중 각오의 첫째 길이다.
+일반 민중이 배고픔, 추위, 피곤, 고통, 처의 울부짖음, 어린애의 울음, 납세의 독촉, 사채의 재촉, 행동의 부자유, 모든 압박에 졸리어 살려니 살 수 없고 죽으려 하여도 죽을 바를 모르는 판에, 만일 그 압박의 주인되는 강도정치의 시설자인 강도들을 때려 누이고, 강도의 일체 시설을 파괴하고, 복음이 사해(四海)에 전하여 뭇 민중이 동정의 눈물을 뿌리어, 이에 사람마다 그 〈아사(餓死)〉 이외에 오히려 혁명이란 일로가 남아 있음을 깨달아, 용기 있는 자는 그 의분에 못 이기어, 약자는 그 고통에 못 견디어, 모두 이 길로 모여들어 계속적으로 진행하며 보편적으로 전염하여 거국일치의 대혁명이 되면, 간활잔포한 강도 일본이 필경 쫓겨 나가는 날이리라. 그러므로 우리의 민중을 깨우쳐 강도의 통치를 타도하고 우리 민족의 신생명을 개척하자면 양병 10만이 폭탄을 한번 던진 것만 못하며 억천장 신문 잡지가 일회 폭동만 못할 지니라.
+민중의 폭력적 혁명이 발생치 아니하면 그만이거니와, 이미 발생한 이상에는 마치 낭떠러지에서 굴리는 돌과 같아서 목적지에 도달하지 아니하면 정지하지 않는 것이다. 우리의 경험으로 말하면 갑신정변은 특수세력이 특수세력과 싸우던 궁궐 안 한 때의 활극이 될 뿐이며, 경술 전후의 의병들은 충군애국의 대의로 분격하여 일어난 독서계급의 사상이며, 안중근·이재명 등 열사의 폭력적 행동이 열렬하였지만 그 후면에 민중적 역량의 기초가 없었으며, 3·1운동의 만세소리에 민중적 일치의 의기가 언뜻 보였지만 또한 폭력적 중심을 가지지 못하였도다. 〈민중·폭력〉 양자의 그 하나만 빠지면 비록 천지를 뒤흔드는 소리를 내며 장열한 거동이라도 또한 번개같이 수그러지는도다.
+조선 안에 강도 일본이 제조한 혁명 원인이 산같이 쌓였다. 언제든지 민중의 폭력적 혁명이 개시되어 "독립을 못하면 살지 않으리라", "일본을 쫓아내지 못하면 물러서지 않으리라"는 구호를 가지 고 계속 전진하면 목적을 관철하고야 말지니, 이는 경찰의 칼이나 군대의 총이나 간활한 정치가의 수단으로도 막지 못하리라.
+혁명의 기록은 자연히 처절하고 씩씩한 기록이 되리라. 그러나 물러서면 그 후면에는 어두운 함정이요, 나아가면 그 전면에는 광명한 활기이니, 우리 조선민족은 그 처절하고 씩씩한 기록을 그리면서 나아갈 뿐이니라.
+이제 폭력――암살· 파괴 ·폭동――의 목적물을 열거하건대,
+이외에 각 지방의 신사나 부호가 비록 현저히 혁명운동을 방해한 죄가 없을지라도 만일 언어 혹 행동으로 우리의 운동을 지연시키고 중상하는 자는 우리의 폭력으로써 마주할 지니라. 일본인 이주민은 일본 강도정치의 기계가 되어 조선민족의 생존을 위협하는 선봉이 되어 있은즉 또한 우리의 폭력으로 쫓아낼지니라.`
+      },
+      {
+        id: 5,
+        label: "5장",
+        title: "제5장: 파괴와 건설, 다섯 가지 파괴와 다섯 가지 건설",
+        summary: "파괴와 건설의 통일성과 다섯 가지 파괴·건설 과제를 제시한 선언문 결말 장",
+        text: `혁명의 길은 파괴부터 개척할지니라. 그러나 파괴만 하려고 파괴하는 것이 아니라 건설하려고 파괴하는 것이니, 만일 건설할 줄을 모르면 파괴할 줄도 모를 지며, 파괴할 줄을 모르면 건설할 줄도 모를지니라. 건설과 파괴가 다만 형식상에서 보아 구별될 뿐이요, 정신상에서는 파괴가 곧 건설이니 이를테면 우리가 일본 세력을 파괴하려는 것이 제1은, 이족통치를 파괴하자 함이다. 왜? 〈조선〉이란 그 위에 〈일본〉이란 이민족 그것이 전제(專制)하여 있으니, 이족 전제의 밑에 있는 조선은 고유적 조선이 아니니, 고유적 조선을 발견하기 위하여 이족통치를 파괴함이니라.
+제2는 특권계급을 파괴하자 함이다. 왜? 〈조선민중〉이란 그 위에 총독이니 무엇이니 하는 강도단의 특권계급이 압박하여 있으니, 특권계급의 압박 밑에 있는 조선민중은 자유적 조선민중이 아니니, 자유적 조선민중을 발견하기 위하여 특권계급을 타파함이니라.
+제3은 경제약탈제도를 파괴하자 함이다. 왜? 약탈제도 밑에 있는 경제는 민중 자기가 생활하기 위하여 조직한 경제가 아니고 민중을 잡아먹으려는 강도의 살을 찌우기 위하여 조직한 경제니, 민중생활을 발전하기 위하여 경제 약탈제도를 파괴함이니라.
+제4는 사회적 불평균을 파괴하자 함이다. 왜? 약자 위에 강자가 있고 천한 자 위에 귀한 자가 있어 모든 불평등을 가진 사회는 서로 약탈, 서로 박탈, 서로 질투·원수시하는 사회가 되어, 처음에는 소수의 행복을 위하여 다수의 민중을 해치다가 말경에는 또 소수끼리 서로 해치어 민중 전체의 행복이 필경 숫자상의 공(空)이 되고 말 뿐이니, 민중 전체의 행복을 증진하기 위하여 사회적 불평등을 파괴함이니라.
+제5는 노예적 문화사상을 파괴하자 함이다. 왜? 전통적 문화사상의 종교·윤리·문학·미술·풍속·습관 그 어느 무엇이 강자가 제조하여 강자를 옹호하던 것이 아니더냐? 강자의 오락에 이바지하던 도구가 아니더냐? 일반 민중을 노예화하게 했던 마취제가 아니더냐? 소수 계급은 강자가 되고 다수 민중은 도리어 약자가 되어 불의의 압제를 반항치 못함은 전혀 노예적 문화사상의 속박을 받은 까닭이니, 만일 민중적 문화를 제창하여 그 속박의 철쇄를 끊지 아니하면, 일반 민중은 권리 사상이 박약하며 자유 향상의 흥미가 결핍하여 노예의 운명 속에서 윤회할 뿐이다. 그러므로 민중문화를 제창하기 위하여 노예적 문화사상을 파괴함이니라.
+다시 말하자면 〈고유적 조선의〉 〈자유적 조선민중의〉 〈민중적 경제의〉 〈민중적 사회의〉 〈민중적 문화의〉 조선을 건설하기 위하여 〈이족통치의〉 〈약탈제도의〉 〈사회적 불평등의〉 〈노예적 문화사상의〉 현상을 타파함이니라. 그런즉 파괴적 정신이 곧 건설적 주장이라. 나아가면 파괴의 〈칼〉이 되고 들어오면 건설의 〈깃발〉이 될지니, 파괴할 기백은 없고 건설하고자 하는 어리석은 생각만 있다 하면 5백년을 경과하여도 혁명의 꿈도 꾸어보지 못할지니라. 이제 파괴와 건설이 하나요 둘이 아닌 줄 알진대, 민중적 파괴 앞에는 반드시 민중적 건설이 있는 줄 알진대, 현재 조선민중은 오직 민중적 폭력으로 신조선(新朝鮮) 건설의 장애인 강도 일본 세력을 파괴할 것뿐인 줄을 알진대, 조선민중이 한 편이 되고 일본강도가 한 편이 되어, 네가 망하지 아니하면 내가 망하게 된 〈외나무다리 위〉에 선 줄을 알진대, 우리 2천만 민중은 일치로 폭력 파괴의 길로 나아갈지니라.
+민중은 우리 혁명의 대본영(大本營)이다.
+폭력은 우리 혁명의 유일 무기이다.
+우리는 민중 속에 가서 민중과 손을 잡고 끊임없는 폭력 - 암살· 파괴·폭동으로써,
+강도 일본의 통치를 타도하고,
+우리 생활에 불합리한 일체 제도를 개조하여,
+인류로써 인류를 압박치 못하며,
+사회로써 사회를 수탈하지 못하는 이상적 조선을 건설할지니라.
+1923년 1월`
+      }
+    ];
+
+    const KNOWN_TERMS = {
+      "강도": {
+        meaning: "일제의 식민 지배와 침략 행위를 주권과 생존권을 빼앗은 침략 행위로 규정한 신채호 특유의 강경한 표현입니다.",
+        reason: "식민 지배를 합법적 통치나 문명화로 보는 시각을 정면으로 거부하고 침략의 본질을 드러내기 위해 쓰였습니다.",
+        uijeoldan: "의열단이 일제를 타협 대상이 아닌 타도할 침략 세력으로 규정한 「조선혁명선언」(1923)의 기본 관점과 맞닿아 있습니다."
+      },
+      "국호": {
+        meaning: "나라의 공식 명칭을 뜻하며, 국권 상실과 함께 국가 주권이 빼앗긴 현실을 가리킵니다.",
+        reason: "국가 주권 상실이 곧 민족 생존 기반의 상실로 이어졌음을 환기하기 위해 첫 문장에 제시되었습니다.",
+        uijeoldan: "국권 회복과 독립을 목표로 결성된 의열단의 출발점과 직접 연결됩니다."
+      },
+      "정권": {
+        meaning: "국가를 통치하고 결정할 수 있는 정치 권력을 말합니다.",
+        reason: "외교나 청원만으로는 잃어버린 통치권을 되찾기 어렵다는 판단을 뒷받침하기 위해 언급되었습니다.",
+        uijeoldan: "의열단이 제도권 청원이 아닌 직접적 항일 투쟁 노선을 택한 배경과 이어집니다."
+      },
+      "산림·천택": {
+        meaning: "산림과 하천·호택 등 자연자원과 생활 터전을 뜻합니다.",
+        reason: "일제의 자원·토지 장악이 조선인의 자립적 경제 기반을 무너뜨렸음을 보여주기 위해 사용되었습니다.",
+        uijeoldan: "의열단이 식민 통치 기구뿐 아니라 수탈과 관련된 기관·인물을 타격 대상으로 삼았던 맥락과 연결됩니다."
+      },
+      "헌병정치": {
+        meaning: "일제가 헌병을 앞세워 경찰 업무와 치안·감시를 겸하게 했던 강압적 통치 방식을 가리킵니다.",
+        reason: "일상적인 감시와 탄압 속에서 조선인의 자유가 철저히 억압되었음을 고발하기 위해 언급되었습니다.",
+        uijeoldan: "합법적 활동이 막힌 상황에서 의열단이 비밀 결사 형태로 움직인 역사적 조건과 관련이 있습니다."
+      },
+      "경찰정치": {
+        meaning: "일제 식민 통치 아래 경찰 조직을 통해 사회 전반을 감시·통제하던 통치 방식을 뜻합니다.",
+        reason: "3·1운동 이후에도 억압적 통치 기제가 계속 작동하고 있음을 지적하기 위해 제시되었습니다.",
+        uijeoldan: "식민 경찰과 통치 기구에 맞선 의열단의 항일 투쟁과 밀접하게 맞물립니다."
+      },
+      "내정독립": {
+        meaning: "외교권이나 핵심 주권은 남겨둔 채 내부 행정 일부만 자치·위임받으려는 구상을 말합니다.",
+        reason: "일제가 독립운동을 무마하려 내세운 타협적·부분적 방안을 허구라고 비판하기 위해 거론되었습니다.",
+        uijeoldan: "타협적 자치론을 배격하고 근본적 독립을 지향한 의열단 노선과 일치합니다."
+      },
+      "참정권": {
+        meaning: "식민지 지배 상태에서 지배국 의회나 제도권에 제한적으로 참여하려는 요구를 뜻합니다.",
+        reason: "식민지 구조 아래에서의 참정권 부여가 민족의 근본 해방이 될 수 없음을 논증하기 위해 비판되었습니다.",
+        uijeoldan: "제도권 타협이 아닌 항일 혁명 노선을 강조한 「조선혁명선언」의 핵심 논점입니다."
+      },
+      "자치": {
+        meaning: "제국주의 지배 아래에서 허용되는 제한적 자치 구상을 가리킵니다.",
+        reason: "식민 통치 체제 자체를 유지한 채 이름만 자치로 바꾸는 것은 기만이라고 판단했기 때문입니다.",
+        uijeoldan: "일제와의 타협·기생 노선을 거부한 의열단의 비타협적 성격을 보여줍니다."
+      },
+      "문화운동": {
+        meaning: "식민지 아래 실력 양성이나 문화 계몽을 내세운 움직임을 말합니다.",
+        reason: "생존권과 주권이 박탈된 상태에서 타협적 문화 계몽만으로는 독립을 이루기 어렵다고 보았기 때문입니다.",
+        uijeoldan: "준비론·실력양성론과 대비되는 의열단의 직접 행동·무장 투쟁 노선을 선명하게 부각합니다."
+      },
+      "외교론": {
+        meaning: "열강이나 외교 교섭, 국제기구의 중재에 기대어 독립을 얻으려는 노선입니다.",
+        reason: "외교적 기대가 번번이 좌절된 역사를 짚으며 주체적 투쟁으로 나아가야 한다고 촉구하기 위해 비판되었습니다.",
+        uijeoldan: "의열단이 외부 세력 의존 대신 능동적 투쟁을 강조한 사상적 근거가 됩니다."
+      },
+      "준비론": {
+        meaning: "당장 투쟁하기보다 실력·자금·전력을 먼저 갖춘 뒤 독립전쟁을 벌이자는 주장입니다.",
+        reason: "식민지 수탈이 심화되는 조건에서 기약 없는 '준비'만 외치다가는 투쟁의 동력을 잃을 수 있다고 비판했기 때문입니다.",
+        uijeoldan: "의열단은 초기 의거 이후 1920년대 후반 황푸 군관학교 입교, 1930년대 조선혁명간부학교 설립 등 조직적 무장 투쟁 준비로 나아갔습니다."
+      },
+      "민중": {
+        meaning: "독립운동과 혁명의 주체가 되는 일반 대중·농민·피지배 인민을 뜻합니다.",
+        reason: "소수 지도자나 외교관이 아니라 민중 스스로가 혁명의 중심이 되어야 한다고 보았기 때문입니다.",
+        uijeoldan: "김원봉의 요청으로 신채호가 집필한 「조선혁명선언」의 핵심 주체 개념으로 의열단 이념의 축을 이룹니다."
+      },
+      "혁명": {
+        meaning: "기존의 지배·수탈 질서를 근본적으로 뒤엎고 새로운 사회와 독립을 세우는 변혁 행위를 말합니다.",
+        reason: "단순한 제도 수정이나 청원으로는 식민 통치를 끝낼 수 없다는 결론에 이르렀기 때문입니다.",
+        uijeoldan: "의열단의 투쟁 방향을 '혁명적 직접 행동'으로 규정한 선언문의 핵심 개념입니다."
+      },
+      "폭력": {
+        meaning: "선언문 문맥에서 식민 통치와 불합리한 억압 질서에 맞서는 혁명적 직접 행동(암살·파괴·폭동 등)을 의미합니다.",
+        reason: "강압적 식민 지배에 맞서 민중이 스스로를 해방하기 위한 직접적 수단으로 제시되었습니다.",
+        uijeoldan: "초기 의열단의 의거 활동과 연결되지만, 1920년대 후반 이후에는 개인 투쟁의 한계를 인식하고 조직적 항일 무장 투쟁으로 노선이 전환됩니다."
+      },
+      "암살": {
+        meaning: "식민 지배 체제 유지나 독립운동 방해와 관련된 핵심 인물을 겨냥한 직접 타격 수단을 뜻합니다.",
+        reason: "억압 체제의 핵심 인물에 대한 직접적 응징과 경각심을 일깨우기 위해 언급되었습니다.",
+        uijeoldan: "초기 의열단의 활동 방식과 맞닿아 있으며, 이후 조직적 무장 투쟁으로 발전하는 과정의 한 단계로 이해됩니다."
+      },
+      "파괴": {
+        meaning: "식민 통치 기구·수탈 제도·불합리한 질서를 무너뜨리는 행위를 가리킵니다.",
+        reason: "새로운 사회를 건설하기 위해서는 먼저 가로막는 억압 구조를 깨뜨려야 한다고 보았기 때문입니다.",
+        uijeoldan: "제5장 '파괴와 건설' 논리 및 의열단의 투쟁 목표와 직결됩니다."
+      },
+      "폭동": {
+        meaning: "민중이 집단적으로 봉기하여 식민 지배 질서에 직접 맞서는 대중적 행동을 말합니다.",
+        reason: "산발적 개인 행동을 넘어 민중적 봉기와 결합할 때 큰 변혁이 가능하다고 보았기 때문입니다.",
+        uijeoldan: "의열단 투쟁이 지향한 민중적 혁명 역량 확대의 문제의식과 연결됩니다."
+      },
+      "건설": {
+        meaning: "파괴 이후 주권과 자유, 민중의 권리가 살아 있는 새로운 사회와 나라를 세우는 과정을 뜻합니다.",
+        reason: "단순한 파괴에 머무르지 않고 민중이 주인이 되는 새 조선의 상을 제시하기 위해 강조되었습니다.",
+        uijeoldan: "의열단이 단순한 반일 단체를 넘어 독립 이후의 사회상까지 염두에 두었음을 보여줍니다."
+      }
+    };
+
+    function cleanWord(raw) {
+      return raw.replace(/^[“"‘'〈《(·\s]+|[”"’'〉》).,!?;:·…―—\s]+$/g, "");
+    }
+
+    function analyzeAnySelection(rawInput, modeLabel) {
+      const cleaned = rawInput.replace(/\s+/g, " ").trim();
+      if (!cleaned) return;
+
+      const candidate = cleanWord(cleaned);
+      const isSingleWord = !cleaned.includes(" ") && candidate.length > 0 && candidate.length <= 16;
+
+      targetDisplay.textContent =
+        cleaned.length > 90
+          ? `${modeLabel}: "${cleaned.slice(0, 90)}…"`
+          : `${modeLabel}: "${cleaned}"`;
+
+      let matchedEntry = KNOWN_TERMS[candidate] || null;
+      let matchedKey = matchedEntry ? candidate : null;
+
+      if (!matchedEntry) {
+        const keys = Object.keys(KNOWN_TERMS).sort((a, b) => b.length - a.length);
+        for (const k of keys) {
+          if (cleaned.includes(k)) {
+            matchedEntry = KNOWN_TERMS[k];
+            matchedKey = k;
+            break;
+          }
+        }
+      }
+
+      const currentCh = getActiveChapter();
+      const chName = currentCh ? `${currentCh.label}(${currentCh.title})` : "「조선혁명선언」(1923)";
+
+      if (matchedEntry) {
+        meaningCard.textContent =
+          isSingleWord
+            ? `"${cleaned}"(핵심 어휘: ${matchedKey}) — ${matchedEntry.meaning}`
+            : `선택한 문장/구절("${cleaned.length > 50 ? cleaned.slice(0, 50) + "…" : cleaned}")에는 '${matchedKey}' 관련 맥락이 담겨 있습니다. ${matchedEntry.meaning}`;
+        reasonCard.textContent = matchedEntry.reason;
+        uijeoldanCard.textContent = matchedEntry.uijeoldan;
+      } else if (isSingleWord) {
+        meaningCard.textContent =
+          `"${cleaned}"은(는) 「조선혁명선언」(1923) ${chName} 원문에 쓰인 표현으로, 앞뒤 문장의 주어·서술어 흐름 속에서 일제 식민 현실이나 혁명·투쟁 논리를 구체화하는 역할을 합니다.`;
+        reasonCard.textContent =
+          `신채호는 1923년 「조선혁명선언」을 통해 식민 지배의 부당성과 기존 외교·준비·타협 노선의 한계를 드러내고 민중 직접 혁명의 필요성을 주장하기 위해 이 표현을 포함한 문장을 구성했습니다.`;
+        uijeoldanCard.textContent =
+          `이 선언문은 의열단의 방향성을 정립하는 데 중요한 사료로 활용되며, 의열단은 1919년 결성 이후 직접 행동·의거 활동을 거쳐 1920년대 후반 개인 투쟁의 한계를 인식하고 황푸 군관학교 입교, 조선혁명간부학교 설립 등 조직적 항일 무장 투쟁 노선으로 전환했습니다.`;
+      } else {
+        meaningCard.textContent =
+          `선택하신 구절("${cleaned.length > 70 ? cleaned.slice(0, 70) + "…" : cleaned}")은 「조선혁명선언」(1923) ${chName}에 속한 문장으로, 식민 통치의 현실과 혁명·투쟁 방식에 대한 신채호의 주장을 담고 있습니다.`;
+        reasonCard.textContent =
+          `이 구절은 식민지 현실 속에서 수동적 태도나 타협적 방안을 넘어 민중 스스로 나서는 혁명적 행동이 필요하다는 신채호의 문제의식에서 비롯되었습니다.`;
+        uijeoldanCard.textContent =
+          `「조선혁명선언」은 의열단과 밀접하게 연결된 사료이며, 의열단은 이후 1920년대 후반 개인 의열 투쟁의 한계를 인식하고 황푸 군관학교 입교, 조선혁명간부학교 설립 등 조직적 항일 무장 투쟁으로 노선을 전환했습니다.`;
+      }
+
+      statusNote.textContent = `${modeLabel} 분석 완료`;
+    }
+
+    let currentSpread = 0;
+
+    const bookSheet = document.getElementById("bookSheet");
+    const spreadBadge = document.getElementById("spreadBadge");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const navStrip = document.getElementById("navStrip");
+
+    const targetDisplay = document.getElementById("targetDisplay");
+    const statusNote = document.getElementById("statusNote");
+    const meaningCard = document.getElementById("meaningCard");
+    const reasonCard = document.getElementById("reasonCard");
+    const uijeoldanCard = document.getElementById("uijeoldanCard");
+
+    function getActiveChapter() {
+      if (currentSpread >= 1 && currentSpread <= CHAPTERS.length) {
+        return CHAPTERS[currentSpread - 1];
+      }
+      return null;
+    }
+
+    function splitIntoTwoHalves(fullText) {
+      const paragraphs = fullText.split("\n").filter((p) => p.trim().length > 0);
+      if (paragraphs.length <= 1) {
+        const mid = Math.floor(fullText.length / 2);
+        let splitIdx = fullText.indexOf(" ", mid);
+        if (splitIdx === -1) splitIdx = mid;
+        return [fullText.slice(0, splitIdx).trim(), fullText.slice(splitIdx).trim()];
+      }
+      const totalLen = fullText.length;
+      let acc = 0;
+      let splitPos = 1;
+      for (let i = 0; i < paragraphs.length - 1; i++) {
+        acc += paragraphs[i].length;
+        if (acc >= totalLen * 0.48) {
+          splitPos = i + 1;
+          break;
+        }
+      }
+      return [
+        paragraphs.slice(0, splitPos).join("\n\n"),
+        paragraphs.slice(splitPos).join("\n\n")
+      ];
+    }
+
+    function makeClickableWordsHTML(segmentText) {
+      return segmentText
+        .split(/(\s+)/)
+        .map((part) => {
+          if (!part || /^\s+$/.test(part)) return part;
+          const safeAttr = part.replace(/"/g, "&quot;");
+          return `<span class="word-token" data-raw="${safeAttr}">${part}</span>`;
+        })
+        .join("");
+    }
+
+    function renderNavStrip() {
+      navStrip.innerHTML = "";
+      const coverBtn = document.createElement("button");
+      coverBtn.className = "nav-pill" + (currentSpread === 0 ? " active" : "");
+      coverBtn.textContent = "표지 (단면)";
+      coverBtn.onclick = () => goToSpread(0);
+      navStrip.appendChild(coverBtn);
+
+      CHAPTERS.forEach((ch, idx) => {
+        const spreadNum = idx + 1;
+        const btn = document.createElement("button");
+        btn.className = "nav-pill" + (currentSpread === spreadNum ? " active" : "");
+        btn.textContent = `${ch.label} (양쪽)`;
+        btn.onclick = () => goToSpread(spreadNum);
+        navStrip.appendChild(btn);
+      });
+    }
+
+    function renderSpread(dir = 0) {
+      if (dir !== 0) {
+        bookSheet.classList.add(dir > 0 ? "flip-forward" : "flip-backward");
+        setTimeout(() => {
+          bookSheet.classList.remove("flip-forward", "flip-backward");
+        }, 280);
+      }
+
+      prevBtn.disabled = currentSpread === 0;
+      nextBtn.disabled = currentSpread === CHAPTERS.length;
+
+      if (currentSpread === 0) {
+        spreadBadge.textContent = "표지 (단면 · 0 / 5)";
+        bookSheet.innerHTML = `
+          <div class="cover-single-wrap">
+            <div class="cover-frame">
+              <div class="cover-kicker">1923 · 의열단 선언문 사료 탐구</div>
+              <div>
+                <h1 class="cover-main-title">조선혁명선언</h1>
+                <div class="cover-divider"></div>
+                <p class="cover-desc">
+                  책을 넘기면 제1장부터 제5장까지 양쪽 페이지로 펼쳐집니다.<br />
+                  원문 속 아무 단어나 문장을 클릭하거나 드래그해 보세요.
+                </p>
+              </div>
+              <button class="open-book-btn" onclick="stepSpread(1)">책 펼치기 (1장 보기) ▶</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const ch = CHAPTERS[currentSpread - 1];
+        spreadBadge.textContent = `${ch.label} 양쪽 페이지 (${currentSpread} / ${CHAPTERS.length})`;
+        const [leftPart, rightPart] = splitIntoTwoHalves(ch.text);
+        const leftPageNo = (currentSpread - 1) * 2 + 1;
+        const rightPageNo = leftPageNo + 1;
+
+        bookSheet.innerHTML = `
+          <div class="spread-book">
+            <article class="page-pane left-pane">
+              <div>
+                <div class="pane-header">
+                  <span class="pane-tag">${ch.label} · 왼쪽 면</span>
+                  <h2 class="pane-title">${ch.title}</h2>
+                </div>
+                <div class="pane-body" id="leftBody">${makeClickableWordsHTML(leftPart)}</div>
+              </div>
+              <div class="pane-footer">
+                <span>단어 클릭 · 문장 드래그 가능</span>
+                <span>${leftPageNo}쪽</span>
+              </div>
+            </article>
+
+            <article class="page-pane right-pane">
+              <div>
+                <div class="pane-header">
+                  <span class="pane-tag">${ch.label} · 오른쪽 면</span>
+                  <h2 class="pane-title">${ch.summary}</h2>
+                </div>
+                <div class="pane-body" id="rightBody">${makeClickableWordsHTML(rightPart)}</div>
+              </div>
+              <div class="pane-footer">
+                <span>단어 클릭 · 문장 드래그 가능</span>
+                <span>${rightPageNo}쪽</span>
+              </div>
+            </article>
+          </div>
+        `;
+
+        let dragHappened = false;
+        bookSheet.addEventListener("mousedown", () => {
+          dragHappened = false;
+        });
+        bookSheet.addEventListener("mousemove", () => {
+          dragHappened = true;
+        });
+
+        bookSheet.querySelectorAll(".word-token").forEach((token) => {
+          token.addEventListener("click", (e) => {
+            if (dragHappened) return;
+            e.stopPropagation();
+            const selText = window.getSelection ? window.getSelection().toString().trim() : "";
+            if (selText && selText.length > token.textContent.trim().length) return;
+
+            bookSheet.querySelectorAll(".word-token").forEach((el) => el.classList.remove("active-word"));
+            token.classList.add("active-word");
+            analyzeAnySelection(token.dataset.raw || token.textContent, "클릭한 단어");
+          });
+        });
+      }
+
+      renderNavStrip();
+    }
+
+    function goToSpread(target) {
+      if (target >= 0 && target <= CHAPTERS.length) {
+        const dir = target > currentSpread ? 1 : -1;
+        currentSpread = target;
+        renderSpread(dir);
+      }
+    }
+
+    function stepSpread(delta) {
+      goToSpread(currentSpread + delta);
+    }
+
+    function analyzeSelectedText() {
+      const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+      if (sel) {
+        analyzeAnySelection(sel, "드래그한 문장/구절");
+      } else {
+        statusNote.textContent = "원문에서 원하는 단어나 문장을 먼저 드래그하거나 클릭해 주세요.";
+      }
+    }
+
+    document.addEventListener("mouseup", () => {
+      const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+      if (sel && sel.length >= 2) {
+        analyzeAnySelection(sel, "드래그한 문장/구절");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") stepSpread(1);
+      if (e.key === "ArrowLeft") stepSpread(-1);
+    });
+
+    let touchX = 0;
+    const viewport = document.getElementById("bookViewport");
+    viewport.addEventListener("touchstart", (e) => {
+      touchX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    viewport.addEventListener("touchend", (e) => {
+      const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+      if (sel && sel.length >= 2) {
+        analyzeAnySelection(sel, "드래그한 문장/구절");
+        return;
+      }
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (Math.abs(dx) > 65) {
+        if (dx < 0) stepSpread(1);
+        else stepSpread(-1);
+      }
+    }, { passive: true });
+
+    renderSpread(0);
+  </script>
+</body>
+</html>
